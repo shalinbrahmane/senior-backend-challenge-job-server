@@ -1,16 +1,15 @@
-version: "3.9"
-
 services:
   db:
-    image: mysql:8
+    image: postgres:15
     container_name: jobs-db
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: jobs
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: jobs
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - db_data:/var/lib/mysql
+      - db_data:/var/lib/postgresql/data
 
   mock-external:
     build: ./mock_service
@@ -18,14 +17,23 @@ services:
     ports:
       - "8081:8081"
 
-  # Candidate service
-  # job-server:
-  #   build: ./job-server
-  #   depends_on:
-  #     - db
-  #     - mock-external
-  #   ports:
-  #     - "8080:8080"
+  # Job server service
+  job-server:
+    build: ./job-server
+    container_name: job-server
+    depends_on:
+      - db
+      - mock-external
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_DATABASE=jobs
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - EXTERNAL_HOST=mock-external
+      - EXTERNAL_PORT=8081
 
 volumes:
   db_data:
